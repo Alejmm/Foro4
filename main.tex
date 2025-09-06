@@ -1,0 +1,107 @@
+\documentclass[12pt]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{times}
+\usepackage{url}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{titlesec}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1ex}
+\renewcommand{\baselinestretch}{1.0}
+
+% Título sin número y sin sangría
+\titleformat{\section}[block]{\bfseries}{\thesection.}{1em}{}
+
+\begin{document}
+
+\begin{center}
+\textbf{\MakeUppercase{ARQUITECTURAS MODERNAS}}\\[1ex]
+\textit{C. A. Melgar Ordoñez}\\
+\textit{7690-21-8342 Universidad Mariano Gálvez de Guatemala}\\
+\textit{Seguridad Informática}\\
+\textit{cmelgaro@miumg.edu.gt}\\
+\url{https://github.com/Alejmm/Foro4}\\
+\end{center}
+
+\vspace{1em}
+
+\section*{Resumen}
+Este artículo integra cuatro pilares de la arquitectura moderna: orquestación de servidores, Kubernetes, microservicios y OAuth~2.0, incorporando además la guía de implementación de las 12-Factor App. Primero se aclara qué problema resuelve cada pieza y cómo se operan en la vida real (estado deseado e IaC, despliegues declarativos, autoscaling, patrones de resiliencia, scopes y flujos seguros con PKCE/Client Credentials, y checklist operativo 12-Factor). Luego se aterrizan criterios técnicos concretos para decidir y operar: límites de responsabilidad por servicio, consistencia eventual con Sagas, observabilidad con métricas/traces, políticas de seguridad (RBAC, firma de imágenes, manejo de secretos) y SLOs medibles para disponibilidad y latencia. Como caso integrador, se propone “SchoolTrack”, una plataforma de buses escolares con picos de carga, notificaciones y pagos, desplegada con GitOps sobre Kubernetes y protegida con OAuth~2.0/OIDC. El aporte principal es una guía corta pero completa para diseñar, implementar y evaluar soluciones en la nube que sean reproducibles, escalables y seguras, reduciendo costos operativos y evitando anti\-patrones comunes.
+
+
+\section*{Palabras clave}
+Orquestación, Kubernetes, Microservicios, OAuth 2.0, OpenID Connect, 12-Factor, DevOps, CI/CD, Observabilidad, Escalabilidad.
+
+\section{Desarrollo del tema}
+
+\subsection{Orquestación de servidores}
+\textbf{Objeto y objetivos.} La orquestación busca que la gestión de servidores y aplicaciones sea predecible y repetible: describimos cómo debe quedar todo (configuraciones, versiones, accesos) y el sistema se encarga de aplicarlo de forma automática. El objetivo es disminuir errores manuales, acelerar entregas y dejar rastro claro de cada cambio.
+
+\textbf{Resultados relevantes.} Cuando todo está definido por escrito y versionado, se reducen caídas por “configuraciones distintas” entre ambientes, los despliegues dejan de ser eventos de alto riesgo y el equipo gana velocidad sin perder control. Además, la recuperación ante fallos mejora porque es posible volver a un estado sano conocido sin improvisar.
+
+\textbf{Aportes al conocimiento y a la práctica.} La orquestación consolida buenas prácticas como “todo como código”, manejo responsable de secretos y revisiones formales antes de tocar producción. En términos de operación, aporta trazabilidad, auditoría de cambios y una base más sólida para medir la disponibilidad del servicio con indicadores claros.
+
+\textbf{Actualización necesaria.} Hoy se espera que la orquestación incluya, además de instalación y configuración, tareas como actualizaciones programadas, validaciones de salud y escalado automático cuando la carga sube. En resumen: menos tareas manuales y más fiabilidad diaria.
+
+\subsection{Kubernetes (K8s)}
+\textbf{Objeto y objetivos.} Kubernetes es una plataforma para ejecutar aplicaciones “empaquetadas” en contenedores dentro de un clúster. Su objetivo principal es mantener las apps disponibles, permitir que escalen cuando hay más usuarios y facilitar actualizaciones sin interrumpir el servicio.
+
+\textbf{Resultados relevantes.} Con K8s, si un componente falla, el sistema levanta otro sin intervención directa; si aumenta el uso, se abren más “réplicas” de la app; y si hay que actualizar, se puede hacer por etapas, con posibilidad de retroceder si algo sale mal. Esto se traduce en menos tiempo fuera de servicio y una experiencia más estable para el usuario final.
+
+\textbf{Aportes al conocimiento y a la práctica.} Kubernetes refuerza el enfoque declarativo: se describe el estado deseado (cuántas réplicas, cómo exponer el servicio, qué variables usar) y el clúster se ajusta solo. También impulsa hábitos sanos: separar configuración del código, observar el comportamiento (métricas y registros) y cuidar la seguridad desde el inicio.
+
+\textbf{Actualización necesaria.} La adopción actual de K8s no se limita a “levantar contenedores”; incluye monitoreo, certificación de conexiones seguras y uso responsable de recursos para evitar costos innecesarios. El valor está en la operación continua, no solo en el despliegue inicial.
+
+\subsection{Microservicios}
+\textbf{Objeto y objetivos.} Los microservicios proponen dividir una solución en piezas pequeñas, cada una con una responsabilidad clara (por ejemplo: usuarios, pagos, catálogo). El objetivo es que cada pieza pueda evolucionar y desplegarse sin depender del resto, permitiendo cambios rápidos donde hacen falta.
+
+\textbf{Resultados relevantes.} Al separar responsabilidades, es posible escalar solo lo que lo necesita, liberar nuevas versiones con menos riesgo y evitar que un problema en un módulo derribe toda la solución. También mejora el enfoque del equipo: cada quien trabaja en un servicio concreto, con metas claras.
+
+\textbf{Aportes al conocimiento y a la práctica.} La principal contribución es poner límites sanos entre partes del sistema y fomentar contratos claros de comunicación. Esto habilita pruebas más específicas, observación detallada de cada servicio y decisiones informadas sobre rendimiento y costos. El lado B es la coordinación: más piezas implican cuidar cómo se comunican y cómo se entiende el flujo completo.
+
+\textbf{Actualización necesaria.} Hoy se recomienda acompañar microservicios con herramientas de observabilidad y con acuerdos mínimos de seguridad entre servicios. No se trata solo de “partir en trozos”, sino de mantener la coherencia del conjunto sin perder simplicidad.
+
+\subsection{OAuth 2.0}
+\textbf{Objeto y objetivos.} OAuth 2.0 es un marco para otorgar permisos de acceso sin compartir contraseñas. La idea es clara: una aplicación solicita autorización y, si el dueño de los datos lo aprueba, recibe un pase temporal (token) para usar solo lo que se le permitió.
+
+\textbf{Resultados relevantes.} Se reduce la exposición de credenciales, se controla mejor qué puede hacer cada aplicación y se puede revocar el acceso cuando deje de ser necesario. Además, todo queda medible: qué permisos se dieron, por cuánto tiempo y a quién.
+
+\textbf{Aportes al conocimiento y a la práctica.} OAuth 2.0 se volvió el idioma común para proteger APIs y aplicaciones modernas, incluyendo móviles y web. Al separar identidad, permisos y acceso, facilita integrar proveedores de identidad confiables y aplicar reglas como “dar el mínimo permiso necesario” sin complicar al usuario.
+
+\textbf{Actualización necesaria.} En escenarios actuales, se priorizan inicios de sesión seguros, sesiones con vencimiento y manejo correcto de tokens. Cuando se necesita saber quién es el usuario (no solo qué puede hacer), se complementa con OpenID Connect para agregar datos básicos de identidad de forma segura.
+
+\subsection*{Síntesis breve}
+En conjunto, estos cuatro temas empujan en la misma dirección: menos tareas manuales y más control sobre cómo se despliegan, protegen y escalan las aplicaciones. La orquestación da orden y repetibilidad; Kubernetes mantiene las apps corriendo y listas para crecer; los microservicios permiten mover piezas sin frenar el resto; y OAuth 2.0 asegura que el acceso a los datos sea limitado y revocable. El aporte final es práctico: soluciones más estables, medibles y seguras, con una operación diaria menos frágil.
+
+
+
+\section*{Observaciones y comentarios}
+La combinación orquestación + K8s + microservicios + OAuth2/OIDC + 12-Factor resuelve tanto entrega continua como operación diaria. El reto real es la disciplina: trazabilidad, \emph{hardening}, límites de tráfico, SLOs, pruebas contractuales y manejo de secretos. Para equipos y dominios pequeños, comenzar con un monolito modular y \emph{extraer} servicios cuando duela es, muchas veces, la decisión más sensata.
+
+\section*{Conclusiones}
+\begin{enumerate}[leftmargin=2em]
+  \item Orquestar es declarar estado deseado y converger con seguridad y trazabilidad.
+  \item Kubernetes aporta escala, resiliencia y \emph{rollouts} controlados, si se opera con buenas prácticas.
+  \item Microservicios dan autonomía y velocidad a costa de complejidad distribuida: hay que invertir en observabilidad y pruebas.
+  \item OAuth 2.0 (con OIDC) es el estándar actual para autorización e identidad en APIs y UIs.
+  \item Las 12-Factor App funcionan como lista de verificación práctica para implementaciones repetibles en la nube.
+  \item Integrados, estos enfoques permiten plataformas evolutivas, seguras y eficientes en costos.
+\end{enumerate}
+
+\section*{Bibliografía}
+\begin{enumerate}[leftmargin=2em]
+  \item Hardt, D. (2012). \textit{The OAuth 2.0 Authorization Framework (RFC 6749)}. IETF. \url{https://datatracker.ietf.org/doc/html/rfc6749}
+  \item OpenID Foundation. (2014). \textit{OpenID Connect Core 1.0}. \url{https://openid.net/specs/openid-connect-core-1_0.html}
+  \item The Kubernetes Authors. (s. f.). \textit{Kubernetes Documentation}. \url{https://kubernetes.io/docs/home/}
+  \item Heroku. (s. f.). \textit{The Twelve-Factor App}. \url{https://12factor.net/}
+  \item Fowler, M., \& Lewis, J. (2014). \textit{Microservices}. \url{https://martinfowler.com/articles/microservices.html}
+  \item Newman, S. (2021). \textit{Building Microservices} (2nd ed.). O’Reilly.
+  \item HashiCorp. (s. f.). \textit{Terraform Docs}. \url{https://developer.hashicorp.com/terraform/docs}
+  \item NIST. (2011). \textit{The NIST Definition of Cloud Computing (SP 800-145)}. \url{https://csrc.nist.gov/publications/detail/sp/800-145/final}
+  \item OAuth.net. (s. f.). \textit{OAuth 2.0}. \url{https://oauth.net/2/}
+  \item Wikipedia. (s. f.). \textit{Twelve-Factor App methodology}. \url{https://en.wikipedia.org/wiki/Twelve-Factor_App_methodology}
+\end{enumerate}
+
+\end{document}
